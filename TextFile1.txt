@@ -1,0 +1,80 @@
+Here’s a concise reference to C# access modifiers, what they mean, where they apply, and a compact example.
+•	public — Accessible everywhere (any assembly, any type).
+•	private — Accessible only within the containing type (default for members).
+•	protected — Accessible within the containing type and its derived types.
+•	internal — Accessible anywhere in the same assembly.
+•	protected internal — Accessible to derived types OR any code in the same assembly (union / OR).
+•	private protected — Accessible to derived types only if they are in the same assembly (intersection / AND).
+•	file — Type-level modifier that restricts the type to the current source file (useful for file-local types; available in recent C# versions).
+•	Defaults:
+•	Top-level (non-nested) types default to internal.
+•	Members default to private.
+•	Nested types default to private.
+Notes / gotchas:
+•	protected internal is more permissive than protected (it’s accessible either by subclasses anywhere or by any code in same assembly).
+•	private protected is more restrictive than protected (only derived types in the same assembly).
+•	file is only meaningful for types (not for most members) and is useful for hiding implementation types inside a single source file.
+•	Use internal for assembly-level APIs, public for public API, and prefer the least permissive modifier that still meets the design.
+Example (single-file demonstration):
+
+
+using System;
+
+file class FileOnlyType
+{
+    public static void Info() => Console.WriteLine("I am file-local (same file only).");
+}
+
+internal class TopLevelDefault // explicit internal (same as default for top-level)
+{
+    private int _secret = 42;                // private (default for members)
+    public int PublicValue = 1;              // public
+    protected int ProtectedValue = 2;        // protected
+    internal int InternalValue = 3;          // internal
+    protected internal int ProtInternal = 4; // protected internal (OR)
+    private protected int PrivProt = 5;      // private protected (AND)
+
+    private class NestedDefault // nested types default to private
+    {
+        public static void NestedTest() => Console.WriteLine("Nested (private by default)");
+    }
+
+    private protected class NestedPrivProt { } // example nested visibility
+
+    public void Show()
+    {
+        Console.WriteLine($"_secret = {_secret} (private)");
+        Console.WriteLine($"PublicValue = {PublicValue} (public)");
+        Console.WriteLine($"ProtectedValue = {ProtectedValue} (protected)");
+        Console.WriteLine($"InternalValue = {InternalValue} (internal)");
+        Console.WriteLine($"ProtInternal = {ProtInternal} (protected internal)");
+        Console.WriteLine($"PrivProt = {PrivProt} (private protected)");
+        NestedDefault.NestedTest();
+        FileOnlyType.Info(); // allowed — same file
+    }
+}
+
+public class Demo : TopLevelDefault
+{
+    public void DemoAccess()
+    {
+        // Can access public and internal members.
+        Console.WriteLine(PublicValue);   // OK
+        Console.WriteLine(InternalValue); // OK (same assembly)
+
+        // Can access protected because this class derives from TopLevelDefault
+        Console.WriteLine(ProtectedValue); // OK
+
+        // Cannot access private or private protected (if in another assembly) directly.
+        // Console.WriteLine(_secret); // compile error
+    }
+
+    static void Main()
+    {
+        var t = new TopLevelDefault();
+        t.Show();
+
+        // FileOnlyType.Info(); // allowed only if called from same file (this is same file — OK)
+    }
+}
+
